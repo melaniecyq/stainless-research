@@ -74,7 +74,11 @@ nav a span{opacity:.7;font-size:12px}
 .big span{font-size:13px;color:var(--mute)}
 .sec .it{margin:8px 0;background:var(--card2);box-shadow:none}
 .empty{color:var(--mute);padding:30px 14px}
-.back{display:none}
+.back{display:inline-block;margin-bottom:14px}
+.app.reading{grid-template-columns:232px minmax(0,1fr)}
+.app.reading .list{display:none}
+.app.reading .read{display:block}
+.read .page{max-width:980px;margin:0 auto}
 svg text{fill:var(--mute);font-size:12px}
 svg.ch{color:var(--lav)}
 .hist{font-size:14px;color:var(--mute)}
@@ -84,10 +88,10 @@ svg.ch{color:var(--lav)}
  .list{display:none}
  .app.browsing:not(.reading) .list{display:block}
  .app.browsing:not(.reading) .read{display:none}
- .back{display:inline-block;margin-bottom:12px}
+ .app.reading{grid-template-columns:184px minmax(0,1fr)}
 }
 @media(max-width:600px){
- .app{grid-template-columns:112px minmax(0,1fr)}
+ .app,.app.reading{grid-template-columns:112px minmax(0,1fr)}
  nav{padding:10px 6px}nav h3{margin:14px 6px 4px}nav a{padding:7px 8px;font-size:13px}
  header{padding:12px 14px}
 }
@@ -243,7 +247,7 @@ function renderItem(id){
  const it=items.find(x=>x.id===id);if(!it){renderOverview();return}
  cur=id;$('app').classList.add('reading');
  const link=it.link&&/^https:\/\//.test(it.link)?`<a href="${esc(it.link)}" target="_blank" rel="noopener">原文链接</a>`:'';
- $('read').innerHTML=`<button class="btn back" id="back">← 返回列表</button>
+ $('read').innerHTML=`<div class="page"><button class="btn back" id="back">← 返回</button>
  <div class="meta"><span class="tag t" style="--tc:${tc(it.type)}">${esc(typeName(it.type))}</span>${it.sector?`<span class="tag">${esc(it.sector)}</span>`:''}${(it.region||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}${it.private?'<span class="tag lock">private 不外传</span>':''}</div>
  <h2 class="title">${esc(it.title)}</h2>
  <div class="meta"><span>资料日期 ${esc(it.date||'—')}</span><span>更新 ${esc(it.updated||'—')}</span><span>${esc(it.id)}</span>${it.origin?`<span>来源 ${esc(it.origin)}</span>`:''}${link}</div>
@@ -253,11 +257,10 @@ function renderItem(id){
  <div class="md">${md(it.body)}</div>
  ${(it.tables||[]).map(table).join('')}
  ${(it.tags||[]).length?`<div class="meta" style="margin-top:20px">${it.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>`:''}
- ${(it.history||[]).length?`<div class="sec"><h4>修改记录</h4><ul class="hist">${it.history.map(h=>`<li>${esc(h.date)} · ${esc(h.text)}</li>`).join('')}</ul></div>`:''}`;
+ ${(it.history||[]).length?`<div class="sec"><h4>修改记录</h4><ul class="hist">${it.history.map(h=>`<li>${esc(h.date)} · ${esc(h.text)}</li>`).join('')}</ul></div>`:''}</div>`;
  if(it.chart)drawCharts(it);
  showXls();
- if(location.hash!=='#i-'+id)history.replaceState(null,'','#i-'+id);
- renderList();$('read').scrollTop=0;
+ renderList();$('read').scrollTop=0;window.scrollTo(0,0);
 }
 const SC={'不锈钢':'#f6b8d4','镍':'#c9b8f6','废不锈钢':'#aecdf7','钼':'#f3d9a4','铬':'#b8f0dc','其他':'#8a87a3'},scol=x=>SC[x]||'#8a87a3';
 function spark(c){const v=(c.values||[]).map(Number).filter(x=>!isNaN(x));if(v.length<2)return '';const mx=Math.max(...v),mn=Math.min(...v),W=200,H=60,sy=x=>H-4-(H-8)*((x-mn)/((mx-mn)||1));
@@ -298,7 +301,9 @@ function renderOverview(){
  if(loaded&&location.hash)history.replaceState(null,'',location.pathname+location.search);
  renderList();
 }
-function route(){const h=location.hash.slice(1);if(h.startsWith('i-'))renderItem(h.slice(2));else renderOverview()}
+let inApp=false;
+function openItem(id){inApp=true;if(location.hash==='#i-'+id)renderItem(id);else location.hash='i-'+id}
+function route(){const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith('i-'))renderItem(h.slice(2));else{renderOverview();setBrowse()}}
 
 // ---- xlsx (zip + SpreadsheetML, no library) ----
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -349,12 +354,12 @@ $('read').addEventListener('click',e=>{
   else if(b.dataset.m)save([{name:'关键数字',cols:['指标','数值','单位','涨跌'],rows:it.metrics.map(m=>[m.l,m.v,m.u||'',m.d??''])}],it.title+'_关键数字','条目 '+it.id);
   else if(b.dataset.p){const rows=[...document.querySelectorAll('.ov table tbody tr')].map(tr=>[...tr.cells].map(c=>c.textContent));save([{name:'价格看板',cols:['价格','最新','涨跌','单位','日期'],rows}],'价格看板','概览页价格看板')}
   return}
- if(e.target.id==='back'){if(filt.k!=='all'){cur='';setBrowse();renderList();history.replaceState(null,'',location.pathname+location.search)}else renderOverview();return}
+ if(e.target.id==='back'){if(inApp)history.back();else location.hash='';return}
  const f=e.target.closest('[data-fk]');if(f){filt={k:f.dataset.fk,v:f.dataset.fv};renderNav();renderList();setBrowse();return}
- const x=e.target.closest('[data-id]');if(x)renderItem(x.dataset.id)});
-$('items').addEventListener('click',e=>{const x=e.target.closest('.it');if(x)renderItem(x.dataset.id)});
-for(const el of [$('items'),$('read')])el.addEventListener('keydown',e=>{if(e.key==='Enter'){const x=e.target.closest('[data-id]');if(x)renderItem(x.dataset.id)}});
-function setBrowse(){$('app').classList.toggle('browsing',filt.k!=='all');$('app').classList.remove('reading')}
+ const x=e.target.closest('[data-id]');if(x)openItem(x.dataset.id)});
+$('items').addEventListener('click',e=>{const x=e.target.closest('.it');if(x)openItem(x.dataset.id)});
+for(const el of [$('items'),$('read')])el.addEventListener('keydown',e=>{if(e.key==='Enter'){const x=e.target.closest('[data-id]');if(x)openItem(x.dataset.id)}});
+function setBrowse(){$('app').classList.toggle('browsing',filt.k!=='all');$('app').classList.remove('reading');if(location.hash.startsWith('#i-')){cur='';history.replaceState(null,'',location.pathname+location.search);renderOverview();$('app').classList.toggle('browsing',filt.k!=='all')}}
 $('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;filt={k:a.dataset.k,v:a.dataset.v};renderNav();renderList();setBrowse();if(filt.k==='all')renderOverview()});
 $('q').addEventListener('input',renderList);$('sort').addEventListener('change',renderList);$('priv').addEventListener('change',renderList);
 addEventListener('hashchange',route);
