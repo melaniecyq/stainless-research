@@ -1,0 +1,13 @@
+{
+ "v": 1,
+ "built": "2026-12-17",
+ "slots": [
+  {
+   "name": "melanie",
+   "salt": "wd76wuO2ZAZoXeX9RCaaGg==",
+   "iter": 600000,
+   "wrapped": "dsg20PFAY/B3S/8lOHDw+h8JbwZtEnDgW75n6PLQUPmX7tdc3DU9N+xAbeYbjsKkghTU/aTNiFD5jXmZ",
+   "expires": ""
+  }
+ ]
+}
